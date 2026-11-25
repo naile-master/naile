@@ -329,6 +329,14 @@ input.in.amount{font-family:var(--serif);font-size:32px;font-weight:600;padding:
 .mark i.m-red{background:linear-gradient(150deg,#E8B4AA,#C47064)}
 .mark.on{background:rgba(255,255,255,.88);color:var(--ink);box-shadow:0 2px 8px rgba(var(--sh-rgb),.1),inset 0 1px 0 #fff}
 .field>span .tg{display:inline-flex;align-items:center;gap:4px}
+.chip.dz{background:rgba(var(--acc2-rgb),.16);color:var(--brown)}
+.seg.dsg{flex-wrap:nowrap}
+.seg.dsg button{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;line-height:1.15;white-space:normal}
+.seg.dsg button small{font-size:11px;font-weight:700;color:var(--muted)}
+.seg.dsg button.on small{color:var(--brown2)}
+.apsum{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-radius:18px;font-size:13.5px;color:var(--ink2)}
+.apsum b{font-family:var(--serif);font-size:28px;font-weight:600;color:var(--ink);line-height:1;white-space:nowrap}
+.apsum small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .theme{border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 2px;font-size:12.5px;font-weight:700;color:var(--ink2)}
 .theme i{width:54px;height:54px;border-radius:50%;display:block;position:relative;border:1px solid rgba(255,255,255,.9);box-shadow:0 4px 14px rgba(var(--sh-rgb),.14),inset 0 1px 1px rgba(255,255,255,.9);transition:transform .2s}
@@ -424,9 +432,10 @@ let saveT;function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,300)}
 const DEFAULT_SERVICES=[
   {name:'Маникюр без покрытия',price:1200},{name:'Маникюр с покрытием',price:2200},
   {name:'Наращивание',price:3500},{name:'Коррекция',price:2800},
-  {name:'Педикюр с покрытием',price:2600},{name:'Снятие',price:500},{name:'Дизайн',price:300}
+  {name:'Педикюр с покрытием',price:2600},{name:'Снятие',price:500}
 ];
-function emptyState(){return{v:1,master:'',clients:[],appts:[],fin:[],services:DEFAULT_SERVICES.map(s=>({...s})),demo:false}}
+const DEFAULT_DESIGNS=[{name:'Пакет 1',price:100},{name:'Пакет 2',price:250},{name:'Пакет 3',price:400}];
+function emptyState(){return{v:2,master:'',clients:[],appts:[],fin:[],services:DEFAULT_SERVICES.map(s=>({...s})),designs:DEFAULT_DESIGNS.map(d=>({...d})),demo:false}}
 function demoState(){
   const s=emptyState();s.demo=true;
   const c=(name,tg,prefs,notes,mark='')=>{const o={id:uid(),name,tg,mark,prefs,notes:notes.map(([d,t])=>({id:uid(),date:addDays(d),text:t})),created:addDays(-60)};s.clients.push(o);return o};
@@ -442,7 +451,7 @@ function demoState(){
   [[-13,'Маникюр с покрытием',2200],[-11,'Коррекция',2800],[-10,'Маникюр с покрытием',2400],[-8,'Наращивание',3500],[-7,'Педикюр с покрытием',2600],[-5,'Маникюр с покрытием',2200],[-4,'Коррекция',2800],[-2,'Маникюр с покрытием',2500],[-2,'Маникюр без покрытия',1200],[-15,'Наращивание',3800],[-16,'Маникюр с покрытием',2200],[-18,'Коррекция',2800]]
     .forEach(([d,sv,pr],i)=>a([anna,maria,kate,olga][i%4],d,['10:00','13:00','16:00'][i%3],90,sv,pr,'done'));
   a(maria,-1,'17:00',60,'Снятие',500,'cancel');
-  a(anna,0,'11:00',120,'Маникюр с покрытием',2500,'plan','Френч');
+  a(anna,0,'11:00',120,'Маникюр с покрытием',2450,'plan','Френч');Object.assign(s.appts[s.appts.length-1],{svcPrice:2200,design:'Пакет 2',designPrice:250});
   a(kate,0,'15:30',90,'Коррекция',2800,'plan');
   a(maria,1,'13:00',90,'Маникюр с покрытием',2200,'plan');
   a(olga,3,'18:00',90,'Педикюр с покрытием',2600,'plan');
@@ -467,12 +476,14 @@ function demoState(){
 let S=load();
 if(!S||!Array.isArray(S.clients)){S=demoState();save()}
 S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));
+if(!Array.isArray(S.designs)){S.designs=DEFAULT_DESIGNS.map(d=>({...d}));S.services=S.services.filter(x=>!(x.name==='Дизайн'&&num(x.price)===300))}
 S.clients.forEach(c=>{if(c.tg==null)c.tg=c.phone||'';delete c.phone;if(c.mark==null)c.mark=''});
 function applyTheme(){const t=themeOf(S.theme);document.documentElement.dataset.theme=t.id;const m=$('#themeColor');m&&(m.content=t.bg);try{setupIcons()}catch(e){}}
 
 const now0=new Date();
 const ui={tab:'cal',calY:now0.getFullYear(),calM:now0.getMonth(),sel:today(),finY:now0.getFullYear(),finM:now0.getMonth(),finFilter:'all',q:''};
 
+const svcLabel=a=>(a.service||'')+(a.design?(a.service?' + ':'')+'дизайн «'+a.design+'»':'');
 const clientById=id=>S.clients.find(c=>c.id===id);
 const cname=a=>(clientById(a.clientId)||{}).name||a.clientName||'Без имени';
 
@@ -543,7 +554,7 @@ function apptCard(a){
   const end=fromMin(toMin(a.time)+num(a.dur));
   return `<div class="appt glass st-${a.status}${mkClass(clientById(a.clientId))}" data-act="editAppt" data-id="${a.id}">
     <div class="at"><b>${esc(a.time)}</b><span>до ${end}</span></div>
-    <div class="ai"><b>${esc(cname(a))}</b><span>${esc(a.service||'Услуга не указана')}</span><div class="meta"><b>${money(a.price)}</b>${a.status!=='plan'?`<span class="chip">${a.status==='done'?'выполнена':'отменена'}</span>`:''}${a.comment?`<i>· ${esc(a.comment)}</i>`:''}</div></div>
+    <div class="ai"><b>${esc(cname(a))}</b><span>${esc(a.service||(a.design?'Дизайн':'Услуга не указана'))}</span><div class="meta"><b>${money(a.price)}</b>${a.design?`<span class="chip dz">дизайн · ${esc(a.design.toLowerCase())}</span>`:''}${a.status!=='plan'?`<span class="chip">${a.status==='done'?'выполнена':'отменена'}</span>`:''}${a.comment?`<i>· ${esc(a.comment)}</i>`:''}</div></div>
     ${a.status!=='cancel'?`<button class="chk${a.status==='done'?' on':''}" data-act="toggleDone" data-id="${a.id}" aria-label="Отметить выполненной">${ICON.check}</button>`:'<span></span>'}
   </div>`;
 }
@@ -579,7 +590,7 @@ function finEntries(y,m){
   const pref=m==null?y+'-':y+'-'+pad(m+1)+'-';
   const manual=S.fin.filter(f=>f.date.startsWith(pref)).map(f=>({...f,amount:num(f.amount),src:'manual'}));
   const fromAppts=S.appts.filter(a=>a.status==='done'&&a.date.startsWith(pref)&&num(a.price)>0)
-    .map(a=>({id:a.id,type:'in',date:a.date,cat:'Услуги',desc:(a.service||'Услуга')+' · '+cname(a),amount:num(a.price),src:'appt'}));
+    .map(a=>({id:a.id,type:'in',date:a.date,cat:'Услуги',desc:(svcLabel(a)||'Услуга')+' · '+cname(a),amount:num(a.price),src:'appt'}));
   return manual.concat(fromAppts).sort((a,b)=>b.date.localeCompare(a.date));
 }
 function totals(list){let i=0,o=0;list.forEach(e=>{if(e.type==='in')i+=e.amount;else o+=e.amount});return{i,o,p:i-o}}
@@ -648,6 +659,11 @@ function viewMore(){
     <div id="svcList">${S.services.map((s,i)=>`<div class="svc"><input class="in" data-svc="${i}" data-f="name" value="${esc(s.name)}" placeholder="Название"><input class="in" data-svc="${i}" data-f="price" inputmode="numeric" value="${esc(s.price)}" placeholder="₽"><button class="x" data-act="delSvc" data-id="${i}" aria-label="Удалить">${ICON.x}</button></div>`).join('')}</div>
     <button class="btn ghost" data-act="addSvc">+ Добавить услугу</button>
   </section>
+  <section class="glass pad"><div class="section-title">Доплата за дизайн</div>
+    <p class="hint" style="margin:-4px 2px 12px">Выбирается в записи отдельно от услуги и прибавляется к цене</p>
+    <div>${S.designs.map((d,i)=>`<div class="svc"><input class="in" data-dsg="${i}" data-f="name" value="${esc(d.name)}" placeholder="Название"><input class="in" data-dsg="${i}" data-f="price" inputmode="numeric" value="${esc(d.price)}" placeholder="₽"><button class="x" data-act="delDsg" data-id="${i}" aria-label="Удалить">${ICON.x}</button></div>`).join('')}</div>
+    <button class="btn ghost" data-act="addDsg">+ Добавить пакет</button>
+  </section>
   <section class="glass pad howto"><div class="section-title">Установить на телефон</div>
     <b>iPhone</b><ol><li>Откройте ссылку в Safari</li><li>Нажмите «Поделиться» (квадрат со стрелкой)</li><li>Выберите «На экран „Домой“»</li></ol>
     <b>Android</b><ol><li>Откройте ссылку в Chrome</li><li>Нажмите ⋮ в правом верхнем углу</li><li>Выберите «Установить приложение» или «Добавить на главный экран»</li></ol>
@@ -661,7 +677,7 @@ function viewMore(){
       <button class="btn danger" data-act="wipe">Удалить все данные</button>
     </div>
   </section>
-  <p class="ver">Nailé · версия 1.0</p>`;
+  <p class="ver">Nailé · версия 1.1</p>`;
 }
 
 /* ================= sheets ================= */
@@ -677,6 +693,9 @@ function apptSheet(id,preset={}){
   const ex=id?S.appts.find(x=>x.id===id):null;
   if(id&&!ex)return;
   const a=ex||{date:preset.date||ui.sel,time:preset.time||suggestTime(preset.date||ui.sel),dur:90,service:'',price:'',status:'plan',comment:'',clientId:preset.clientId||null};
+  const dPrice=num(a.designPrice),sPrice=a.svcPrice!=null?num(a.svcPrice):(a.price===''?'':num(a.price)-dPrice);
+  const dOpts=[['','Без дизайна',0]].concat(S.designs.map((d,i)=>[String(i),d.name||('Пакет '+(i+1)),num(d.price)]));
+  let dVal='';if(a.design){const i=S.designs.findIndex(d=>d.name===a.design&&num(d.price)===dPrice);if(i>=0)dVal=String(i);else{dOpts.push(['x',a.design,dPrice]);dVal='x'}}
   const name=ex?cname(ex):(preset.clientId?(clientById(preset.clientId)||{}).name||'':'');
   openSheet(`${head(ex?'Запись':'Новая запись')}
   <form id="fA" class="form" data-id="${ex?ex.id:''}" autocomplete="off">
@@ -687,12 +706,19 @@ function apptSheet(id,preset={}){
     <datalist id="dlSvc">${S.services.map(s=>`<option value="${esc(s.name)}">`).join('')}</datalist>
     <div class="quick">${S.services.map((s,i)=>`<button type="button" data-act="pickSvc" data-id="${i}">${esc(s.name)}<small>${nf.format(num(s.price))}</small></button>`).join('')}</div>
     <div class="row2"><label class="field"><span>Длительность</span><select class="in" name="dur">${DURS.concat(DURS.includes(num(a.dur))?[]:[num(a.dur)]).map(d=>`<option value="${d}"${d==a.dur?' selected':''}>${durLabel(d)}</option>`).join('')}</select></label>
-    <label class="field"><span>Стоимость, ₽</span><input class="in" name="price" inputmode="decimal" value="${a.price===''?'':esc(a.price)}" placeholder="0"></label></div>
+    <label class="field"><span>Цена услуги, ₽</span><input class="in" name="svcPrice" inputmode="decimal" value="${sPrice===''?'':esc(sPrice)}" placeholder="0"></label></div>
+    <div class="field"><span>Дизайн</span><div class="seg dsg" data-field="design"><input type="hidden" name="design" value="${dVal}">${dOpts.map(([v,l,pr])=>`<button type="button" data-v="${v}" data-p="${pr}" data-n="${esc(l)}" class="${v===dVal?'on':''}">${v===''?'Без<small>дизайна</small>':`${esc(l)}<small>+${nf.format(pr)} ₽</small>`}</button>`).join('')}</div></div>
+    <div class="apsum glass"><span>Итого к оплате<small id="apBreak"></small></span><b id="apTotal"></b></div>
     <div class="field"><span>Статус</span>${segField('status',a.status,[['plan','Запланирована'],['done','Выполнена'],['cancel','Отменена']])}</div>
     <label class="field"><span>Комментарий</span><textarea class="in" name="comment" rows="2" placeholder="Дизайн, пожелания, предоплата…">${esc(a.comment)}</textarea></label>
     <button class="btn primary" type="submit">Сохранить</button>
     ${ex?`<div class="row2"><button type="button" class="btn ghost" data-act="openClient" data-id="${ex.clientId}">Карточка клиентки</button><button type="button" class="btn danger" data-act="delAppt" data-id="${ex.id}">Удалить</button></div>`:''}
   </form>`);
+  apTotal();
+}
+function apTotal(){
+  const f=$('#fA');if(!f)return;const sp=num(f.svcPrice.value);const b=f.querySelector('.seg.dsg button.on');const dp=b&&b.dataset.v!==''?num(b.dataset.p):0;
+  const t=$('#apTotal');if(t)t.textContent=money(sp+dp);const br=$('#apBreak');if(br)br.textContent=dp?`услуга ${money(sp)} + дизайн ${money(dp)}`:'без дизайна';
 }
 function suggestTime(date){
   const list=S.appts.filter(a=>a.date===date&&a.status!=='cancel').sort((a,b)=>a.time.localeCompare(b.time));
@@ -714,7 +740,9 @@ async function saveAppt(f){
   }
   let c=S.clients.find(x=>x.name.trim().toLowerCase()===name.toLowerCase());let created=false;
   if(!c){c={id:uid(),name,tg:'',mark:'',prefs:'',notes:[],created:today()};S.clients.push(c);created=true}
-  const obj={clientId:c.id,clientName:c.name,date,time,dur,service:String(fd.get('service')||'').trim(),price:num(fd.get('price')),status,comment:String(fd.get('comment')||'').trim()};
+  const dBtn=f.querySelector('.seg.dsg button.on');const dv=fd.get('design')||'';
+  const design=dv&&dBtn?dBtn.dataset.n:'',designPrice=dv&&dBtn?num(dBtn.dataset.p):0,svcPrice=num(fd.get('svcPrice'));
+  const obj={clientId:c.id,clientName:c.name,date,time,dur,service:String(fd.get('service')||'').trim(),svcPrice,design,designPrice,price:svcPrice+designPrice,status,comment:String(fd.get('comment')||'').trim()};
   if(id){Object.assign(S.appts.find(x=>x.id===id),obj)}else S.appts.push({id:uid(),...obj});
   ui.sel=date;const d=parse(date);ui.calY=d.getFullYear();ui.calM=d.getMonth();
   if(ui.tab!=='fin'&&ui.tab!=='clients')ui.tab='cal';
@@ -748,7 +776,7 @@ function clientSheet(id){
   openSheet(`${head('',`<div class="cl-head${mkClass(c)}" id="clHead"><div class="ava big">${esc(initials(c.name))}</div><div><h2 id="clName">${esc(c.name)}</h2><span class="muted">в базе с ${fmtDate(c.created||t)}</span></div></div>`)}
   <div class="stats3"><div class="glass"><b>${done.length}</b><span>${plural(done.length,['визит','визита','визитов'])}</span></div><div class="glass"><b>${money(total)}</b><span>всего</span></div><div class="glass"><b>${money(done.length?total/done.length:0)}</b><span>средний чек</span></div></div>
   <div class="marks">${[['','Обычная','none'],['green','Зелёная','green'],['red','Красная','red']].map(([v,l,k])=>`<button class="mark${(c.mark||'')===v?' on':''}" data-act="setMark" data-id="${k}" aria-label="${l}" title="${l}"><i class="m-${k}"></i></button>`).join('')}</div>
-  ${up?`<div class="nextbox glass" data-act="editAppt" data-id="${up.id}">Следующая запись: <b>${up.date===t?'сегодня':fmtDate(up.date)} в ${up.time}</b>${up.service?' · '+esc(up.service):''}</div>`:''}
+  ${up?`<div class="nextbox glass" data-act="editAppt" data-id="${up.id}">Следующая запись: <b>${up.date===t?'сегодня':fmtDate(up.date)} в ${up.time}</b>${svcLabel(up)?' · '+esc(svcLabel(up)):''}</div>`:''}
   <div class="form">
     <label class="field"><span>Имя</span><input class="in" data-cf="name" value="${esc(c.name)}"></label>
     <label class="field"><span>Telegram <a id="tgLink" class="tg" href="${esc(tl||'#')}" target="_blank" rel="noopener" style="${tl?'':'display:none'}">Написать ›</a></span><input class="in" data-cf="tg" value="${esc(c.tg)}" placeholder="@username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
@@ -759,7 +787,7 @@ function clientSheet(id){
   <div class="note-add"><textarea class="in" id="noteText" rows="2" placeholder="Например: хочет френч в следующий раз"></textarea><button class="btn primary sm" data-act="addNote" data-id="${c.id}">Добавить заметку</button></div>
   <div id="notes">${notesHtml(c)}</div>
   <h3 class="sh-sub">История визитов</h3>
-  <div>${visits.length?visits.map(v=>`<div class="vrow" data-act="editAppt" data-id="${v.id}"><span>${fmtShort(v.date)}</span><span>${esc(v.service||'—')}</span><b class="${v.status}">${money(v.price)}</b></div>`).join(''):'<p class="hint">Пока нет визитов</p>'}</div>
+  <div>${visits.length?visits.map(v=>`<div class="vrow" data-act="editAppt" data-id="${v.id}"><span>${fmtShort(v.date)}</span><span>${esc(svcLabel(v)||'—')}</span><b class="${v.status}">${money(v.price)}</b></div>`).join(''):'<p class="hint">Пока нет визитов</p>'}</div>
   <div class="row2 mt"><button class="btn primary" data-act="newApptFor" data-id="${c.id}">Записать</button><button class="btn danger" data-act="delClient" data-id="${c.id}">Удалить</button></div>`,c.id);
 }
 function notesHtml(c){
@@ -807,7 +835,7 @@ async function doRestore(text){
   let d;try{d=JSON.parse(text)}catch(e){toast('Не похоже на резервную копию Nailé');return}
   if(!d||!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.fin)){toast('Не похоже на резервную копию Nailé');return}
   if(!(await confirmBox('Заменить текущие данные данными из копии?','Заменить',false)))return;
-  S=d;S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));S.demo=false;save();closeSheet();toast('Данные восстановлены');
+  S=d;S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));S.designs=Array.isArray(S.designs)?S.designs:DEFAULT_DESIGNS.map(x=>({...x}));S.demo=false;save();closeSheet();toast('Данные восстановлены');
 }
 function backupText(){return JSON.stringify(S)}
 
@@ -835,7 +863,7 @@ const A={
   editAppt(id){apptSheet(id)},
   toggleDone(id){const a=S.appts.find(x=>x.id===id);if(!a)return;a.status=a.status==='done'?'plan':'done';save();render();toast(a.status==='done'?'Выполнено — доход учтён в финансах':'Снова в запланированных')},
   async delAppt(id){if(await confirmBox('Удалить эту запись?')){S.appts=S.appts.filter(a=>a.id!==id);save();closeSheet();toast('Запись удалена')}},
-  pickSvc(i){const s=S.services[+i];const f=$('#fA');if(!s||!f)return;f.service.value=s.name;f.price.value=s.price;},
+  pickSvc(i){const s=S.services[+i];const f=$('#fA');if(!s||!f)return;f.service.value=s.name;f.svcPrice.value=s.price;apTotal()},
   openClient(id){clientSheet(id)},
   newApptFor(id){apptSheet(null,{clientId:id,date:ui.sel<today()?today():ui.sel})},
   addNote(id){const c=clientById(id);const t=$('#noteText');const v=(t&&t.value||'').trim();if(!c||!v){toast('Напишите текст заметки');return}c.notes=c.notes||[];c.notes.push({id:uid(),date:today(),text:v});t.value='';save();$('#notes').innerHTML=notesHtml(c);toast('Заметка сохранена')},
@@ -849,6 +877,8 @@ const A={
   async delFin(id){if(await confirmBox('Удалить эту операцию?')){S.fin=S.fin.filter(f=>f.id!==id);save();closeSheet();toast('Удалено')}},
   addSvc(){S.services.push({name:'',price:''});save();render();const ins=document.querySelectorAll('[data-svc][data-f="name"]');ins.length&&ins[ins.length-1].focus()},
   delSvc(i){S.services.splice(+i,1);save();render()},
+  addDsg(){S.designs.push({name:'Пакет '+(S.designs.length+1),price:''});save();render();const ins=document.querySelectorAll('[data-dsg][data-f="price"]');ins.length&&ins[ins.length-1].focus()},
+  delDsg(i){S.designs.splice(+i,1);save();render()},
   async copyBackup(){
     const txt=backupText();
     try{await navigator.clipboard.writeText(txt);toast('Копия скопирована — вставьте её в «Избранное» мессенджера')}
@@ -875,13 +905,16 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.name==='design'&&t.closest('#fA'))apTotal();
   if(t.name==='type'&&t.closest('#fF')){$('#catSel').innerHTML=catOptions(t.value,'')}
   if(t.id==='restoreFile'&&t.files&&t.files[0]){const r=new FileReader();r.onload=()=>doRestore(String(r.result||''));r.readAsText(t.files[0])}
 });
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='q'){ui.q=t.value;fillClients();return}
+  if(t.name==='svcPrice'&&t.closest('#fA')){apTotal();return}
   if(t.id==='mName'){S.master=t.value.trim();saveSoon();return}
+  if(t.dataset.dsg!=null){const d=S.designs[+t.dataset.dsg];if(d){d[t.dataset.f]=t.dataset.f==='price'?num(t.value):t.value;saveSoon()}return}
   if(t.dataset.svc!=null){const s=S.services[+t.dataset.svc];if(s){s[t.dataset.f]=t.dataset.f==='price'?num(t.value):t.value;saveSoon()}return}
   if(t.dataset.cf){
     const c=clientById($('#sheet').dataset.cid);if(!c)return;
