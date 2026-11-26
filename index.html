@@ -158,6 +158,33 @@ section+section{margin-top:14px}
 .dots{display:flex;gap:2.5px;height:5px}
 .dots b{width:5px;height:5px;border-radius:50%;background:var(--brown2)}
 .day.sel .dots b{background:#fff}
+.day.tmark:not(.sel){background:rgba(var(--acc2-rgb),.2);box-shadow:inset 0 0 0 1.5px rgba(var(--acc2-rgb),.45)}
+.day.tmark::after{content:'';position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--brown2);box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.day.tmark.tover::after{background:var(--neg)}
+.day.sel.tmark::after{background:#fff;box-shadow:0 0 0 2px rgba(var(--acc-rgb),.5)}
+.day.today.tmark:not(.sel){box-shadow:inset 0 0 0 1.8px var(--brown2)}
+.day{position:relative}
+.tasks{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.task{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:20px}
+.task .tic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--brown);background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.9),transparent 55%),linear-gradient(150deg,var(--ava1),var(--ava2));box-shadow:inset 0 1px 0 #fff}
+.task .tic svg{width:20px;height:20px}
+.task .ti{min-width:0}
+.task .ti b{display:block;font-size:14.5px}
+.task .ti span{display:block;font-size:12.5px;color:var(--ink2);margin-top:1px}
+.task.due{background:linear-gradient(145deg,rgba(var(--acc2-rgb),.26),rgba(255,255,255,.45) 55%,rgba(var(--acc2-rgb),.12));box-shadow:var(--shadow),inset 4px 0 0 rgba(var(--acc2-rgb),.7),inset 0 1.5px 0 rgba(255,255,255,.95)}
+.task.due .ti span{color:var(--brown);font-weight:700}
+.task.over{box-shadow:var(--shadow),inset 4px 0 0 rgba(168,90,72,.65),inset 0 1.5px 0 rgba(255,255,255,.95)}
+.task.over .ti span{color:var(--neg)}
+.task.done .tic{background:linear-gradient(170deg,#87A076,#5F7A50);color:#fff}
+.task.done .ti span{color:var(--pos);font-weight:700}
+.task.quiet{padding:10px 14px;opacity:.92}
+.task .btn.sm{padding:9px 13px;font-size:13px}
+.hello .tasknote{margin-top:8px;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:rgba(var(--acc2-rgb),.16);font-size:13.5px;cursor:pointer}
+.hello .tasknote svg{width:18px;height:18px;color:var(--brown);flex:none}
+.svc.tk{grid-template-columns:1fr 110px 36px}
+.svc.tk .every{position:relative}
+.svc.tk .every input{padding-right:42px}
+.svc.tk .every small{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--muted);font-weight:700;pointer-events:none}
 .cal-foot{display:flex;justify-content:center;margin-top:6px}
 
 /* ---------- appointment card ---------- */
@@ -434,8 +461,9 @@ const DEFAULT_SERVICES=[
   {name:'Наращивание',price:3500},{name:'Коррекция',price:2800},
   {name:'Педикюр с покрытием',price:2600},{name:'Снятие',price:500}
 ];
+const DEFAULT_TASKS=()=>[{id:'t_dez',name:'Замена дез. раствора',every:7,history:[]}];
 const DEFAULT_DESIGNS=[{name:'Пакет 1',price:100},{name:'Пакет 2',price:250},{name:'Пакет 3',price:400}];
-function emptyState(){return{v:2,master:'',clients:[],appts:[],fin:[],services:DEFAULT_SERVICES.map(s=>({...s})),designs:DEFAULT_DESIGNS.map(d=>({...d})),demo:false}}
+function emptyState(){return{v:2,master:'',clients:[],appts:[],fin:[],services:DEFAULT_SERVICES.map(s=>({...s})),designs:DEFAULT_DESIGNS.map(d=>({...d})),tasks:DEFAULT_TASKS(),demo:false}}
 function demoState(){
   const s=emptyState();s.demo=true;
   const c=(name,tg,prefs,notes,mark='')=>{const o={id:uid(),name,tg,mark,prefs,notes:notes.map(([d,t])=>({id:uid(),date:addDays(d),text:t})),created:addDays(-60)};s.clients.push(o);return o};
@@ -471,11 +499,13 @@ function demoState(){
   a(anna,-41,'11:00',120,'Маникюр с покрытием',2200,'done');
   a(maria,-44,'15:00',90,'Маникюр с покрытием',2200,'done');
   [-31,-34,-37,-39,-42,-43,-45,-47,-48,-50].forEach((d,i)=>a([anna,maria,kate,olga][i%4],d,['11:00','14:00','17:00'][i%3],90,i%3?'Маникюр с покрытием':'Коррекция',i%3?2200:2800,'done'));
+  s.tasks[0].history=[addDays(-6)];
   return s;
 }
 let S=load();
 if(!S||!Array.isArray(S.clients)){S=demoState();save()}
 S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));
+if(!Array.isArray(S.tasks))S.tasks=DEFAULT_TASKS();
 if(!Array.isArray(S.designs)){S.designs=DEFAULT_DESIGNS.map(d=>({...d}));S.services=S.services.filter(x=>!(x.name==='Дизайн'&&num(x.price)===300))}
 S.clients.forEach(c=>{if(c.tg==null)c.tg=c.phone||'';delete c.phone;if(c.mark==null)c.mark=''});
 function applyTheme(){const t=themeOf(S.theme);document.documentElement.dataset.theme=t.id;const m=$('#themeColor');m&&(m.content=t.bg);try{setupIcons()}catch(e){}}
@@ -484,6 +514,14 @@ const now0=new Date();
 const ui={tab:'cal',calY:now0.getFullYear(),calM:now0.getMonth(),sel:today(),finY:now0.getFullYear(),finM:now0.getMonth(),finFilter:'all',q:''};
 
 const svcLabel=a=>(a.service||'')+(a.design?(a.service?' + ':'')+'дизайн «'+a.design+'»':'');
+const ICON_DROP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2s6 6.3 6 10.8a6 6 0 0 1-12 0c0-4.5 6-10.8 6-10.8z"/><path d="M9.3 14.5a2.8 2.8 0 0 0 2.4 2.6"/></svg>';
+const addDaysTo=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ds(d)};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+function taskLast(tk){const h=(tk.history||[]).slice().sort();return h[h.length-1]||''}
+function taskNext(tk){const l=taskLast(tk);return l?addDaysTo(l,Math.max(1,num(tk.every)||7)):''}
+/* map date -> [{task, over}] of highlighted reminder days */
+function taskMarks(){const t=today(),m={};(S.tasks||[]).forEach(tk=>{const n=taskNext(tk);if(!n)return;(m[n]=m[n]||[]).push({tk,over:n<t});if(n<t)(m[t]=m[t]||[]).push({tk,over:true})});return m}
+function tasksDue(){const t=today();return (S.tasks||[]).filter(tk=>{const n=taskNext(tk);return n&&n<=t&&!(tk.history||[]).includes(t)})}
 const clientById=id=>S.clients.find(c=>c.id===id);
 const cname=a=>(clientById(a.clientId)||{}).name||a.clientName||'Без имени';
 
@@ -512,10 +550,10 @@ function viewCal(){
   const first=new Date(y,m,1),off=(first.getDay()+6)%7,dim=new Date(y,m+1,0).getDate();
   const weeks=Math.ceil((off+dim)/7);
   const cnt={};S.appts.forEach(a=>{if(a.status!=='cancel')cnt[a.date]=(cnt[a.date]||0)+1});
-  let cells='';
+  let cells='';const marks=taskMarks();
   for(let i=0;i<weeks*7;i++){
     const d=new Date(y,m,1-off+i),s=ds(d),n=cnt[s]||0;
-    const cls=['day'];if(d.getMonth()!==m)cls.push('other');if(s===t)cls.push('today');if(s===ui.sel)cls.push('sel');if(s<t)cls.push('past');
+    const cls=['day'];if(d.getMonth()!==m)cls.push('other');if(s===t)cls.push('today');if(s===ui.sel)cls.push('sel');if(s<t)cls.push('past');const tm=marks[s];if(tm&&!(s<t&&tm.every(x=>x.over)&&s!==t)){cls.push('tmark');if(tm.some(x=>x.over))cls.push('tover')}
     cells+=`<button class="${cls.join(' ')}" data-act="pickDay" data-id="${s}"><span>${d.getDate()}</span><i class="dots">${'<b></b>'.repeat(Math.min(n,3))}</i></button>`;
   }
   const list=S.appts.filter(a=>a.date===ui.sel).sort((a,b)=>a.time.localeCompare(b.time));
@@ -533,7 +571,25 @@ function viewCal(){
     ${showToday?'<div class="cal-foot"><button class="link" data-act="calToday">Вернуться к сегодня</button></div>':''}
   </section>
   <div class="sec-head"><h3>${dayTitle}</h3><span>${active.length?active.length+' '+plural(active.length,['запись','записи','записей'])+' · '+money(sum):'Свободный день'}</span></div>
+  ${tasksBlock(ui.sel)}
   <div class="list">${list.length?list.map(apptCard).join(''):`<div class="glass empty"><b>Записей нет</b>Нажмите «+», чтобы записать клиентку на этот день</div>`}</div>`;
+}
+function tasksBlock(day){
+  const t=today();const items=(S.tasks||[]).map(tk=>{
+    const every=Math.max(1,num(tk.every)||7),last=taskLast(tk),next=taskNext(tk),name=esc(tk.name||'Регулярное дело');
+    const ev=`раз в ${every} ${plural(every,['день','дня','дней'])}`;
+    if((tk.history||[]).includes(day))
+      return `<div class="task glass done"><div class="tic">${ICON.check}</div><div class="ti"><b>${name}</b><span>Сделано${next?' · следующий раз '+fmtDate(next):''}</span></div><button class="btn ghost sm" data-act="taskUndo" data-id="${tk.id}" data-d="${day}">Отменить</button></div>`;
+    if(next&&(next===day||(day===t&&next<t))){
+      const late=daysBetween(next,t);
+      return `<div class="task glass due${day===t&&late>0?' over':''}"><div class="tic">${ICON_DROP}</div><div class="ti"><b>${name}</b><span>${day===t&&late>0?`Просрочено на ${late} ${plural(late,['день','дня','дней'])}`:day===t?'Пора сделать сегодня':'Напоминание на этот день'}</span></div>${day<=t?`<button class="btn primary sm" data-act="taskDone" data-id="${tk.id}" data-d="${day}">Готово</button>`:'<span></span>'}</div>`;
+    }
+    if(day>t)return'';
+    if(!last)return `<div class="task glass quiet"><div class="tic">${ICON_DROP}</div><div class="ti"><b>${name}</b><span>Отметьте, когда сделаете, — напомню через ${every} ${plural(every,['день','дня','дней'])}</span></div><button class="btn ghost sm" data-act="taskDone" data-id="${tk.id}" data-d="${day}">Сделано</button></div>`;
+    if(day===t)return `<div class="task glass quiet"><div class="tic">${ICON_DROP}</div><div class="ti"><b>${name}</b><span>Следующий раз ${fmtDate(next)} · ${ev}</span></div><button class="btn ghost sm" data-act="taskDone" data-id="${tk.id}" data-d="${day}">Сделано</button></div>`;
+    return'';
+  }).join('');
+  return items?`<div class="tasks">${items}</div>`:'';
 }
 function helloCard(){
   const d=new Date(),h=d.getHours();
@@ -547,6 +603,7 @@ function helloCard(){
     <h2>${g}${S.master?', '+esc(S.master):''}</h2>
     <p>${todays.length?`Сегодня ${todays.length} ${plural(todays.length,['запись','записи','записей'])} на ${money(todays.reduce((s,a)=>s+num(a.price),0))}`:'Сегодня записей нет — можно отдохнуть или принять новых клиенток'}</p>
     ${next?`<div class="next" data-act="editAppt" data-id="${next.id}">${ICON.clock}<span>Далее: <b>${next.date===t?'сегодня':fmtDate(next.date)} в ${next.time}</b> — ${esc(cname(next))}${next.service?', '+esc(next.service.toLowerCase()):''}</span></div>`:''}
+    ${tasksDue().map(tk=>`<div class="tasknote" data-act="calToday">${ICON_DROP}<span>Сегодня пора: <b>${esc((tk.name||'').toLowerCase())}</b></span></div>`).join('')}
     <div class="mini"><div data-act="tab" data-id="fin"><span>Прибыль в ${MONTHS_PREP[d.getMonth()]}</span><b>${money(tot.p)}</b></div><div data-act="weekView"><span>На неделе</span><b>${week} ${plural(week,['запись','записи','записей'])}</b></div></div>
   </section>`;
 }
@@ -659,6 +716,11 @@ function viewMore(){
     <div id="svcList">${S.services.map((s,i)=>`<div class="svc"><input class="in" data-svc="${i}" data-f="name" value="${esc(s.name)}" placeholder="Название"><input class="in" data-svc="${i}" data-f="price" inputmode="numeric" value="${esc(s.price)}" placeholder="₽"><button class="x" data-act="delSvc" data-id="${i}" aria-label="Удалить">${ICON.x}</button></div>`).join('')}</div>
     <button class="btn ghost" data-act="addSvc">+ Добавить услугу</button>
   </section>
+  <section class="glass pad"><div class="section-title">Регулярные дела</div>
+    <p class="hint" style="margin:-4px 2px 12px">Отметьте дело в календаре, когда сделали, и через заданное число дней этот день подсветится с напоминанием</p>
+    <div>${(S.tasks||[]).map((tk,i)=>`<div class="svc tk"><input class="in" data-tk="${i}" data-f="name" value="${esc(tk.name)}" placeholder="Например, стерилизация"><label class="every"><input class="in" data-tk="${i}" data-f="every" inputmode="numeric" value="${esc(tk.every)}" placeholder="7"><small>дн.</small></label><button class="x" data-act="delTask" data-id="${i}" aria-label="Удалить">${ICON.x}</button></div>`).join('')}</div>
+    <button class="btn ghost" data-act="addTask">+ Добавить дело</button>
+  </section>
   <section class="glass pad"><div class="section-title">Доплата за дизайн</div>
     <p class="hint" style="margin:-4px 2px 12px">Выбирается в записи отдельно от услуги и прибавляется к цене</p>
     <div>${S.designs.map((d,i)=>`<div class="svc"><input class="in" data-dsg="${i}" data-f="name" value="${esc(d.name)}" placeholder="Название"><input class="in" data-dsg="${i}" data-f="price" inputmode="numeric" value="${esc(d.price)}" placeholder="₽"><button class="x" data-act="delDsg" data-id="${i}" aria-label="Удалить">${ICON.x}</button></div>`).join('')}</div>
@@ -677,7 +739,7 @@ function viewMore(){
       <button class="btn danger" data-act="wipe">Удалить все данные</button>
     </div>
   </section>
-  <p class="ver">Nailé · версия 1.1</p>`;
+  <p class="ver">Nailé · версия 1.2</p>`;
 }
 
 /* ================= sheets ================= */
@@ -835,7 +897,7 @@ async function doRestore(text){
   let d;try{d=JSON.parse(text)}catch(e){toast('Не похоже на резервную копию Nailé');return}
   if(!d||!Array.isArray(d.clients)||!Array.isArray(d.appts)||!Array.isArray(d.fin)){toast('Не похоже на резервную копию Nailé');return}
   if(!(await confirmBox('Заменить текущие данные данными из копии?','Заменить',false)))return;
-  S=d;S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));S.designs=Array.isArray(S.designs)?S.designs:DEFAULT_DESIGNS.map(x=>({...x}));S.demo=false;save();closeSheet();toast('Данные восстановлены');
+  S=d;S.services=S.services||DEFAULT_SERVICES.map(s=>({...s}));S.designs=Array.isArray(S.designs)?S.designs:DEFAULT_DESIGNS.map(x=>({...x}));S.tasks=Array.isArray(S.tasks)?S.tasks:DEFAULT_TASKS();S.demo=false;save();closeSheet();toast('Данные восстановлены');
 }
 function backupText(){return JSON.stringify(S)}
 
@@ -879,14 +941,18 @@ const A={
   delSvc(i){S.services.splice(+i,1);save();render()},
   addDsg(){S.designs.push({name:'Пакет '+(S.designs.length+1),price:''});save();render();const ins=document.querySelectorAll('[data-dsg][data-f="price"]');ins.length&&ins[ins.length-1].focus()},
   delDsg(i){S.designs.splice(+i,1);save();render()},
+  taskDone(id,el){const tk=S.tasks.find(x=>x.id===id);if(!tk)return;const d=el.dataset.d||today();tk.history=(tk.history||[]).filter(x=>x!==d);tk.history.push(d);tk.history.sort();if(tk.history.length>60)tk.history=tk.history.slice(-60);save();render();toast('Отмечено. Напомню '+fmtDate(taskNext(tk)))},
+  taskUndo(id,el){const tk=S.tasks.find(x=>x.id===id);if(!tk)return;tk.history=(tk.history||[]).filter(x=>x!==el.dataset.d);save();render();toast('Отметка снята')},
+  addTask(){S.tasks.push({id:'t_'+uid(),name:'',every:7,history:[]});save();render();const ins=document.querySelectorAll('[data-tk][data-f="name"]');ins.length&&ins[ins.length-1].focus()},
+  async delTask(i){const tk=S.tasks[+i];if(!tk)return;if(await confirmBox(`Удалить «${esc(tk.name||'дело')}» и его напоминания?`)){S.tasks.splice(+i,1);save();render()}},
   async copyBackup(){
     const txt=backupText();
     try{await navigator.clipboard.writeText(txt);toast('Копия скопирована — вставьте её в «Избранное» мессенджера')}
     catch(e){openSheet(`${head('Резервная копия')}<p class="hint" style="font-size:13.5px;line-height:1.5;margin-bottom:10px">Выделите весь текст ниже, скопируйте и сохраните в надёжное место.</p><textarea class="in" rows="10" readonly id="bk">${esc(txt)}</textarea>`);setTimeout(()=>{const b=$('#bk');b&&b.select()},400)}
   },
   restoreSheet(){restoreSheet()},
-  async wipe(){if(await confirmBox('Удалить все записи, клиенток и финансы с этого телефона? Это нельзя отменить.','Удалить всё')){const keep={master:S.master,services:S.services,theme:S.theme};S=emptyState();Object.assign(S,keep);save();render();toast('Все данные удалены')}},
-  async clearDemo(){if(await confirmBox('Удалить пример данных и начать вести свои записи?','Очистить',false)){const keep={master:S.master,services:S.services,theme:S.theme};S=emptyState();Object.assign(S,keep);save();render();toast('Готово! Можно добавлять свои записи')}},
+  async wipe(){if(await confirmBox('Удалить все записи, клиенток и финансы с этого телефона? Это нельзя отменить.','Удалить всё')){const keep={master:S.master,services:S.services,designs:S.designs,theme:S.theme,tasks:(S.tasks||[]).map(x=>({...x,history:[]}))};S=emptyState();Object.assign(S,keep);save();render();toast('Все данные удалены')}},
+  async clearDemo(){if(await confirmBox('Удалить пример данных и начать вести свои записи?','Очистить',false)){const keep={master:S.master,services:S.services,designs:S.designs,theme:S.theme,tasks:(S.tasks||[]).map(x=>({...x,history:[]}))};S=emptyState();Object.assign(S,keep);save();render();toast('Готово! Можно добавлять свои записи')}},
   setMark(k){const c=clientById($('#sheet').dataset.cid);if(!c)return;c.mark=k==='none'?'':k;save();document.querySelectorAll('.mark').forEach(b=>b.classList.toggle('on',b.dataset.id===k));const h=$('#clHead');if(h)h.className='cl-head'+mkClass(c)},
   setTheme(id){S.theme=themeOf(id).id;save();applyTheme();render();toast('Тема: '+themeOf(id).name.toLowerCase())},
   keepDemo(){S.demo=false;save();render()}
@@ -914,6 +980,7 @@ document.addEventListener('input',e=>{
   if(t.id==='q'){ui.q=t.value;fillClients();return}
   if(t.name==='svcPrice'&&t.closest('#fA')){apTotal();return}
   if(t.id==='mName'){S.master=t.value.trim();saveSoon();return}
+  if(t.dataset.tk!=null){const tk=S.tasks[+t.dataset.tk];if(tk){if(t.dataset.f==='every'){const v=Math.round(num(t.value));if(v>0)tk.every=v}else tk.name=t.value;saveSoon()}return}
   if(t.dataset.dsg!=null){const d=S.designs[+t.dataset.dsg];if(d){d[t.dataset.f]=t.dataset.f==='price'?num(t.value):t.value;saveSoon()}return}
   if(t.dataset.svc!=null){const s=S.services[+t.dataset.svc];if(s){s[t.dataset.f]=t.dataset.f==='price'?num(t.value):t.value;saveSoon()}return}
   if(t.dataset.cf){
